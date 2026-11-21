@@ -2,11 +2,11 @@
 
 Enable the existing `profile.hdmi.supportQmsVrr` capability through LG's configuration service. This project does not patch firmware or write EDID bytes. It is an experimental, narrowly tested workaround, not an LG-supported feature or a stable release.
 
-**Current status:** active QMS has been observed on one rooted C2/O22 setup. Standby and HDMI regression testing is incomplete. A test-session display-cycling incident stopped after terminating a separate Apple TV diagnostic app. The cause remains unresolved. See [evidence and limitations](docs/COMPATIBILITY.md) and [release gates](docs/RELEASE-GATES.md).
+**Current status:** the owner reports roughly two weeks of trouble-free daily use, including daily HDMI input switching, on a rooted OLED77C2PUA running firmware 33.31.68 with an Apple TV 4K. The packaged rollback and remaining hardware checks are pending. See [compatibility evidence](docs/COMPATIBILITY.md) and [release gates](docs/RELEASE-GATES.md).
 
 ## Scope
 
-- Minimal local CLI: read status, enable, restore the saved original boolean.
+- Minimal local CLI: read status, enable, restore the saved original boolean, or disable QMS when a disabled baseline is independently verified.
 - No network listener, telemetry, boot hook, scheduled job, automatic reboot, or background process is installed.
 - No TV address, MAC address, serial number, Apple device identifier, or credentials are included.
 - The experimental tvOS app, monitor server, private logs, EDID captures, media clips, and reverse-engineering artifacts are excluded.
@@ -52,9 +52,11 @@ Concurrent mutations are blocked by `/var/lib/webosbrew/lg-c2-qms/operation.lock
 
 Removing the copied program does not undo the override. Restore first if you intend to remove enablement.
 
+If QMS was enabled before this CLI was installed and your documented baseline was disabled, see [rollback for existing installations](docs/ROLLBACK.md).
+
 ## Development
 
-No third-party runtime dependencies. Device code uses APIs intended for older webOS Node runtimes; the new packaged CLI has not yet been run on a physical TV. Host tests use Node.js 22 or newer:
+No third-party runtime dependencies. The packaged status command ran on the tested TV's Node.js 16.20.2 runtime. Device-side enable and rollback verification remains open. Host tests use Node.js 22 or newer:
 
 ```sh
 node --test tests/*.test.js

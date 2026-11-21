@@ -16,10 +16,14 @@ After enabling the capability and a normal reboot, the receiver advertised QMS a
 
 One-second receiver samples cannot exclude brief blackouts. Audio/eARC, repeated standby/wake, dynamic-range changes, and broader compatibility are not certified.
 
+## Daily use
+
+On November 21, 2026, the owner confirmed the setup above and reported roughly two weeks of normal use without issues, including daily HDMI input switching. The packaged status command ran on the TV's Node.js 16.20.2 runtime and confirmed that the configured QMS flag was enabled. HDMI 1 reported active QMS with a 50 Hz Next TFR. The packaged CLI's original-state backup was absent. The development monitor boot hook was present, so standby without diagnostics remains an open check.
+
 ## Standby/cycling incident
 
 After testing, the user reported black-screen/Home-Screen/VRR-banner cycling. The separate diagnostic app was still present as a process. After it was terminated, the user confirmed a steady picture and repeated receiver samples were stable. This is an association, not proof of causation.
 
 Retained power logs show standby, then suspend, followed by a wake the following morning attributed to HDMI-CEC. CEC logs identify Apple TV Active Source activity at the wake. The logs support overnight suspension but do not explain why the source became active or exclude all interactions with QMS. The diagnostic app and monitor are not included in this package.
 
-The packaged CLI implements the configuration method used during development, but its host tests are not physical-device acceptance. Public stable-release readiness remains blocked on the release gates.
+The packaged CLI implements the configuration method used during development. Physical enable and rollback testing with that package remains open in the [release gates](RELEASE-GATES.md).

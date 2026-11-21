@@ -14,6 +14,7 @@ function usage() {
   console.log('Usage: node qmsctl.js status');
   console.log('       node qmsctl.js enable --confirm-lg-c2-o22 --accept-experimental');
   console.log('       node qmsctl.js restore --accept-experimental');
+  console.log('       node qmsctl.js disable --confirm-lg-c2-o22 --confirm-disabled-baseline --accept-experimental');
   console.log('Run locally on the rooted TV. No reboot, wake, CEC, EDID write, or service restart is performed.');
 }
 
@@ -40,16 +41,21 @@ function luna(method, payload) {
 
 async function main() {
   if (action === '--help' || action === 'help' || !action) return usage();
-  if (['status', 'enable', 'restore'].indexOf(action) < 0) throw new Error('Unknown action. Use --help.');
-  var allowed = action === 'enable' ? ['--confirm-lg-c2-o22', '--accept-experimental'] :
-    action === 'restore' ? ['--accept-experimental'] : [];
+  var required = {
+    status: [],
+    enable: ['--confirm-lg-c2-o22', '--accept-experimental'],
+    restore: ['--accept-experimental'],
+    disable: ['--confirm-lg-c2-o22', '--confirm-disabled-baseline', '--accept-experimental']
+  };
+  if (!Object.prototype.hasOwnProperty.call(required, action)) throw new Error('Unknown action. Use --help.');
+  var allowed = required[action];
   if (args.some(function(a) { return allowed.indexOf(a) < 0; })) throw new Error('Unexpected argument. Use --help.');
   if (action !== 'status' && allowed.some(function(a) { return args.indexOf(a) < 0; })) {
     throw new Error('Required explicit confirmation missing. Read README.md, then use --help.');
   }
   if (process.platform !== 'linux' || !fs.existsSync('/usr/bin/luna-send')) throw new Error('Run this on the rooted webOS TV.');
   if (!process.getuid || process.getuid() !== 0) throw new Error('Root access is required.');
-  if (action === 'enable' && !fs.existsSync('/etc/configd/layers/product/default/o22/profile.json')) {
+  if ((action === 'enable' || action === 'disable') && !fs.existsSync('/etc/configd/layers/product/default/o22/profile.json')) {
     throw new Error('Expected O22 profile missing; unsupported installation.');
   }
   // The profile file can exist on other products. Explicit model confirmation is
@@ -74,7 +80,8 @@ async function main() {
     console.log(result.changed ? 'Changed and verified. A normal TV reboot is needed to reload the HDMI profile.' :
       'Configured value already matches. This does not establish the currently loaded HDMI profile.');
     console.log('No reboot was requested. Never restart configd or sam to reload this setting.');
-    console.log('Original value backup: ' + backup);
+    console.log(action === 'disable' ? 'Explicit disabled value selected. Saved original state was left alone.' :
+      'Original value backup: ' + backup);
   }
   console.log('A configured flag alone does not prove active QMS or seamless playback.');
 }

@@ -33,6 +33,23 @@ test('missing or corrupt backup blocks restore without writes', async () => {
     await assert.rejects(run('restore', io), /backup/); assert.deepEqual(state.writes, []);
   }
 });
+test('explicit disable works without a backup and is idempotent', async () => {
+  const { state, io } = fixture(true);
+  io.load = () => { throw new Error('disable must not consult the backup'); };
+  assert.deepEqual(await run('disable', io), { flag: false, changed: true });
+  assert.deepEqual(await run('disable', io), { flag: false, changed: false });
+  assert.deepEqual(state.writes, [false]);
+  assert.equal(state.saves, 0);
+});
+test('explicit disable preserves a saved true baseline for later restore', async () => {
+  const original = { version: 1, supportQmsVrr: true };
+  const { state, io } = fixture(true, original);
+  await run('disable', io);
+  await run('restore', io);
+  assert.deepEqual(state.writes, [false, true]);
+  assert.equal(state.original, original);
+  assert.equal(state.saves, 0);
+});
 test('backup failure blocks enablement', async () => {
   const { state, io } = fixture(false);
   io.save = () => { throw new Error('disk full'); };
@@ -48,4 +65,7 @@ test('rejected writes and mismatched readback are errors', async () => {
   await assert.rejects(run('enable', f.io), /rejected/);
   f.io.set = async () => ({ returnValue: true });
   await assert.rejects(run('enable', f.io), /Readback mismatch/);
+  const d = fixture(true);
+  d.io.set = async () => ({ returnValue: true });
+  await assert.rejects(run('disable', d.io), /Readback mismatch/);
 });
