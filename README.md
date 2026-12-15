@@ -4,13 +4,15 @@ When you start a 24 fps movie from a 60 Hz menu, the TV can briefly go black as 
 
 `qmsctl.js` enables the existing `profile.hdmi.supportQmsVrr` setting through LG’s local configuration service. It leaves firmware and EDID bytes untouched. It installs no background process, network listener, telemetry or boot hook.
 
+The same TV setup applies to **any streaming box, media player or other HDMI source that supports QMS**. Apple TV 4K is the example we tested.
+
 **Unofficial and experimental.** The owner reports daily and overnight use since November 14, 2026, on one rooted **OLED77C2PUA** (O22A2/O22, firmware **33.31.68**) with an Apple TV 4K. Direct receiver measurements cover HDMI 1. See [what was tested](docs/COMPATIBILITY.md) and the [release checklist](docs/RELEASE-GATES.md).
 
 ## Before you start
 
 - **Confirm your TV model and platform independently.** The CLI looks for an O22 profile before enabling or disabling QMS. Other products can have the same file. Don't assume this works on other firmware, B/G models or newer C models.
 - **Start with an already-rooted TV.** You need a working root shell, Node.js and `/usr/bin/luna-send`. Developer Mode alone is insufficient. The packaged status command ran on the TV’s Node.js 16.20.2.
-- **Check your source.** It must support QMS. For example, [Apple TV 4K (3rd generation)](https://support.apple.com/en-us/111839) supports it. An HDMI switch or receiver in the path can affect the formats the source sees.
+- **Check your source.** Look for Quick Media Switching (QMS) in the specifications for your exact model. VRR support alone doesn't confirm QMS. An HDMI switch or receiver in the path can affect the formats the source sees.
 - **Verify how you'll recover** if HDMI output or network access fails. Read [rollback instructions](docs/ROLLBACK.md) first. There is **no automatic rollback timer**. Stop if you can't get back into the TV.
 
 ### Starting with a stock TV?
@@ -54,13 +56,17 @@ Look for `Configured supportQmsVrr: true` and `Changed and verified.` If the val
 
 **Never restart `configd` or `sam` to apply the setting.** Doing so stopped dependent audio and video services during development.
 
-## 4. Set up Apple TV 4K
+## 4. Set up your HDMI source
+
+Check the video settings on your streaming box or player. Enable frame rate matching and QMS where those controls are available. Choose a playback app that can switch the output refresh rate to match the video. The TV setting can't add QMS to a source that lacks it.
+
+### Example using [Apple TV 4K (3rd generation)](https://support.apple.com/en-us/111839)
 
 1. Open **Settings → Video and Audio → Match Content**.
 2. Turn on **Match Frame Rate** and **Quick Media Switching (QMS)** when available.
 3. If offered, select **Optimize QMS** and confirm with **OK** to keep chroma consistent across refresh rates.
 
-**Match Dynamic Range** is a separate choice. A switch between SDR, HDR and Dolby Vision can still interrupt the picture. See [Apple’s video settings](https://support.apple.com/guide/tv/change-video-settings-atvb553e7afe/tvos) and [frame rate matching guide](https://support.apple.com/en-us/102277). For other sources, check the manufacturer's frame rate matching and QMS controls.
+**Match Dynamic Range** is a separate choice. A switch between SDR, HDR and Dolby Vision can still interrupt the picture. See [Apple’s video settings](https://support.apple.com/guide/tv/change-video-settings-atvb553e7afe/tvos) and [frame rate matching guide](https://support.apple.com/en-us/102277).
 
 ## 5. Check playback
 
@@ -85,8 +91,8 @@ Restore keeps the backup. If it contains `true`, QMS stays enabled. Restoring `f
 | --- | --- |
 | Cannot find module `./lib/control` | Verify the directory layout above and copy the full `lib` folder again. |
 | Root access, runtime or O22 profile check fails | Stop. Confirm the shell, runtime, model and platform before continuing. |
-| QMS missing on Apple TV | Confirm source support, normal TV reboot and frame rate matching. Try a direct HDMI connection to isolate any intervening receiver or switch. |
-| Brief blackout or unexpected refresh rate | Compare content with matching resolution, dynamic range and chroma. Apple TV can double 25 and 30 fps to 50 and 60 Hz. |
+| QMS doesn't engage during playback | Confirm that the source supports QMS, the TV has rebooted and the app switches refresh rates. Try a direct HDMI connection to isolate any intervening receiver or switch. |
+| Brief blackout or unexpected refresh rate | Compare content with matching resolution, dynamic range and chroma. Some sources double 25 and 30 fps to 50 and 60 Hz. |
 | Timeout, rejected write or readback mismatch | State may be uncertain. Run status and inspect the result before retrying or rebooting. |
 | Operation locked after interruption | First confirm no `qmsctl.js` process is running. Only then use `rmdir /var/lib/webosbrew/lg-c2-qms/operation.lock` to remove the empty lock directory. Preserve `original.json`. |
 

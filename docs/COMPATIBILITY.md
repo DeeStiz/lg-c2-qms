@@ -1,12 +1,16 @@
 # Evidence and limitations
 
-## Development setup
+## HDMI source compatibility
+
+The CLI configures the TV independently of the connected device. You can use the same TV settings with any streaming box or other HDMI source that supports [Quick Media Switching](https://www.hdmi.org/spec2sub/quickmediaswitching). For a useful comparison, [test playback](../README.md#5-check-playback) with only the frame rate changing.
+
+## Tested setup
 
 - LG OLED77C2PUA, O22A2/O22 platform.
 - Firmware 33.31.68; software 10.3.1-3006.
 - Apple TV 4K source on HDMI 1.
 
-These are product/model versions, not unique device identifiers. The configuration flag is global. Direct receiver measurements cover HDMI 1 only. Firmware and hardware differences may change behavior.
+These are product/model versions, not unique device identifiers. The configuration flag is global. The Apple TV 4K on HDMI 1 is the only source and input combination measured here. Firmware and hardware differences may change behavior.
 
 ## Observed
 
