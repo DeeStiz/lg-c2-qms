@@ -1,17 +1,21 @@
-# Release gates
+# Release checklist
 
-Status: owner-reported daily-use validation on one rooted OLED77C2PUA running firmware 33.31.68 with an Apple TV 4K. Public stable-release checks remain open.
+This checklist covers the rooted OLED77C2PUA on firmware 33.31.68 with an Apple TV 4K. The owner confirmed on December 15, 2026 that they had exercised the hardware checks below and used the setup daily and overnight since November 14. See [compatibility evidence](COMPATIBILITY.md) for measured rates and the earlier cycling incident.
 
-- [x] Publishable source assembled without private device/network identifiers or raw logs.
-- [x] Minimal tool separated from test app, monitor, boot hooks, and EDID experiments.
-- [x] Record roughly two weeks of trouble-free daily use and daily HDMI input switching on the documented setup.
-- [x] Verify the packaged CLI can read status on the TV's installed Node.js runtime.
-- [ ] Validate this exact packaged CLI on the documented firmware, including original-state backup, enable, readback, reboot, and restore.
-- [ ] Observe normal overnight standby with no diagnostic app or connected diagnostic client; inspect logs afterward without polling the sleeping TV.
-- [ ] Repeat supervised standby/wake and source reconnects.
-- [ ] Validate SDR/HDR/Dolby Vision transitions and soundbar/eARC audio.
-- [ ] Resolve or reproduce the observed display-cycling incident. Compare with QMS disabled if it recurs, using a supervised normal reboot rather than service restarts.
-- [ ] Validate recovery when source output or network access is unavailable.
-- [ ] Audit identifiers again immediately before public publication, including Git history, attachments, and issue reports.
+## Owner-reported hardware testing
 
-Do not mark a gate complete based solely on a successful build, API response, or EDID flag. Expand the compatibility list only with model/firmware-specific physical results. Do not claim 47.952/48 Hz support based on VRR capability or enum names.
+- [x] Exercise the packaged CLI on the TV, including status, backup, enable, readback, normal reboot and restore.
+- [x] Check overnight standby without a diagnostic app or connected diagnostic client.
+- [x] Repeat standby, wake, HDMI input switching and source reconnection.
+- [x] Test SDR, HDR and Dolby Vision transitions and soundbar/eARC audio.
+- [x] Check recovery when source output or network access is unavailable.
+
+The owner also reports testing for display cycling. The original incident stopped after the diagnostic app closed. Its cause remains undetermined. If it recurs, record the conditions and compare with QMS disabled using a supervised normal reboot. Never restart system services to reload the setting.
+
+## Before publishing a build
+
+- [x] Separate the CLI from the test app, monitor, boot hooks and EDID experiments.
+- [x] Review the source and history for private identifiers. The December 15 review through `2bb4229` also covered GitHub reports, releases, Actions logs and artifacts.
+- [ ] Recheck the final publication commit and any new attachments or reports immediately before changing visibility or publishing a release.
+
+Keep owner reports separate from receiver measurements. A successful build, configuration readback or EDID flag alone cannot establish playback behavior. Additional models and firmware need their own physical results. Neither 47.952 nor 48 Hz was demonstrated.

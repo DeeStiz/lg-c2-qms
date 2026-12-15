@@ -1,62 +1,100 @@
-# Experimental QMS enablement for rooted LG C2 TVs
+# Quick Media Switching on rooted LG C2 TVs
 
-Enable the existing `profile.hdmi.supportQmsVrr` capability through LG's configuration service. This project does not patch firmware or write EDID bytes. It is an experimental, narrowly tested workaround, not an LG-supported feature or a stable release.
+When you start a 24 fps movie from a 60 Hz menu, the TV can briefly go black as it changes refresh rates. [HDMI Quick Media Switching (QMS)](https://www.hdmi.org/spec2sub/quickmediaswitching) can reduce that interruption when only the frame rate changes.
 
-**Current status:** the owner reports roughly two weeks of trouble-free daily use, including daily HDMI input switching, on a rooted OLED77C2PUA running firmware 33.31.68 with an Apple TV 4K. The packaged rollback and remaining hardware checks are pending. See [compatibility evidence](docs/COMPATIBILITY.md) and [release gates](docs/RELEASE-GATES.md).
+`qmsctl.js` enables the existing `profile.hdmi.supportQmsVrr` setting through LG’s local configuration service. It leaves firmware and EDID bytes untouched. It installs no background process, network listener, telemetry or boot hook.
 
-## Scope
+**Unofficial and experimental.** The owner reports daily and overnight use since November 14, 2026, on one rooted **OLED77C2PUA** (O22A2/O22, firmware **33.31.68**) with an Apple TV 4K. Direct receiver measurements cover HDMI 1. See [what was tested](docs/COMPATIBILITY.md) and the [release checklist](docs/RELEASE-GATES.md).
 
-- Minimal local CLI: read status, enable, restore the saved original boolean, or disable QMS when a disabled baseline is independently verified.
-- No network listener, telemetry, boot hook, scheduled job, automatic reboot, or background process is installed.
-- No TV address, MAC address, serial number, Apple device identifier, or credentials are included.
-- The experimental tvOS app, monitor server, private logs, EDID captures, media clips, and reverse-engineering artifacts are excluded.
+## Before you start
 
-## Requirements
+- **Confirm your TV model and platform independently.** The CLI looks for an O22 profile before enabling or disabling QMS. Other products can have the same file. Don't assume this works on other firmware, B/G models or newer C models.
+- **Start with an already-rooted TV.** You need a working root shell, Node.js and `/usr/bin/luna-send`. Developer Mode alone is insufficient. The packaged status command ran on the TV’s Node.js 16.20.2.
+- **Check your source.** It must support QMS. For example, [Apple TV 4K (3rd generation)](https://support.apple.com/en-us/111839) supports it. An HDMI switch or receiver in the path can affect the formats the source sees.
+- **Verify how you'll recover** if HDMI output or network access fails. Read [rollback instructions](docs/ROLLBACK.md) first. There is **no automatic rollback timer**. Stop if you can't get back into the TV.
 
-- An already-rooted LG C2 using the O22 platform, with working root shell access, Node.js, and `/usr/bin/luna-send`.
-- Independently verify the TV model and platform. The CLI checks for an O22 profile file, but this file's presence alone does not identify the current model.
-- A recovery route you have already verified. This tool has **no automatic rollback timer**. Do not proceed if losing HDMI output or network access would leave you unable to restore the configuration.
-- Do not apply this to B/G models, newer C models, or another firmware merely because a similar profile file exists.
+### Starting with a stock TV?
 
-Root installation and firmware downgrading are outside this project's scope.
+This tool assumes you already have root access. Root installation and firmware downgrades are outside its scope. [webOS Brew](https://github.com/webosbrew) maintains community projects for LG TVs, including [Device Manager for webOS TV](https://github.com/webosbrew/dev-manager-desktop) for managing an already accessible TV. These are independent projects. A successful connection alone doesn't establish root access.
 
-## Use
+## 1. Copy the tool to the TV
 
-Copy `qmsctl.js` and the `lib` directory together to a directory on the TV using your existing secure connection. Run these commands **in the TV's root shell**, not on your computer:
+**On your computer**, choose **Code → Download ZIP** on GitHub and extract it, or use a local checkout. Keep an off-TV copy for recovery. Using your existing secure file transfer connection, copy `qmsctl.js` and the entire `lib` folder into the same directory on the TV. Preserve this layout.
+
+```text
+lg-c2-qms/
+├── qmsctl.js
+└── lib/
+    └── control.js
+```
+
+No package installation is needed. **Run the setup and restore commands on the TV** from that directory in your existing root shell.
+
+## 2. Check the current setting
 
 ```sh
 node qmsctl.js status
+```
+
+Look for `Configured supportQmsVrr: false` or `Configured supportQmsVrr: true`. Record that value. This command only reads the setting.
+
+- **False** — continue to enable QMS.
+- **True** — skip enablement. If the change is still awaiting a reboot, perform a normal TV reboot before source setup. If you need to undo an earlier change, read [rollback for existing installations](docs/ROLLBACK.md) first. Running enable now could save `true` as your original value.
+- **Error** — stop and [troubleshoot](#troubleshooting) before making changes.
+
+## 3. Enable QMS and reboot
+
+```sh
 node qmsctl.js enable --confirm-lg-c2-o22 --accept-experimental
 ```
 
-Enablement saves the original boolean at `/var/lib/webosbrew/lg-c2-qms/original.json` before changing it. Repeated enable commands preserve that first backup. If QMS was already enabled before using this tool, the backup is `true`; restore will return to `true`, not undo an earlier tool's change.
+On first enable, the CLI saves the original boolean in `/var/lib/webosbrew/lg-c2-qms/original.json` before writing. Later runs keep the first backup.
 
-After a successful write and readback, perform a **normal TV reboot** during a supervised session to reload the HDMI profile. The script deliberately does not reboot for you. An unchanged configured value does not prove that the running HDMI stack has loaded that value.
+Look for `Configured supportQmsVrr: true` and `Changed and verified.` If the value already matches, the CLI skips the write. After a verified change, perform a **normal TV reboot** while you're there, then run `node qmsctl.js status` again. The tool never reboots the TV for you.
 
-**Never restart `configd` or `sam` to apply this setting.** Restarting configuration services caused dependent audio/video services to stop during development.
+**Never restart `configd` or `sam` to apply the setting.** Doing so stopped dependent audio and video services during development.
 
-Use a QMS-capable HDMI source and enable its frame-rate matching/QMS controls. Verify actual playback and receiver status. A `true` configuration flag, EDID advertisement, or QMS banner alone is not evidence of every requested frame rate or blackout-free transitions. Changes of dynamic range or resolution require separate validation.
+## 4. Set up Apple TV 4K
 
-## Restore
+1. Open **Settings → Video and Audio → Match Content**.
+2. Turn on **Match Frame Rate** and **Quick Media Switching (QMS)** when available.
+3. If offered, select **Optimize QMS** and confirm with **OK** to keep chroma consistent across refresh rates.
+
+**Match Dynamic Range** is a separate choice. A switch between SDR, HDR and Dolby Vision can still interrupt the picture. See [Apple’s video settings](https://support.apple.com/guide/tv/change-video-settings-atvb553e7afe/tvos) and [frame rate matching guide](https://support.apple.com/en-us/102277). For other sources, check the manufacturer's frame rate matching and QMS controls.
+
+## 5. Check playback
+
+Start from a 60 Hz menu and play a known 24 fps title in an app that supports frame rate matching. Keep resolution and dynamic range the same. Return to the menu and repeat. Watch for a blank screen and check that audio continues normally.
+
+If your equipment exposes live HDMI diagnostics, check for active QMS and a refresh rate change to 23.976 or 24 Hz, then back to 60 Hz. A smooth picture alone can also mean the source stayed at 60 Hz. The CLI reports the **saved setting**. It cannot tell whether the HDMI stack loaded it or QMS engaged during playback.
+
+## Restore the saved setting
 
 ```sh
 node qmsctl.js restore --accept-experimental
 node qmsctl.js status
 ```
 
-After verified restoration, perform a normal TV reboot to reload the previous capability value. Restore only changes the QMS boolean through the configuration API; it does not replace the factory database, remove unrelated settings, or delete the saved baseline. Restoring `false` leaves an explicit false override; this is functional rollback, not byte-for-byte restoration of the database.
+After a successful restore, check that the result matches your saved original. If the command fails or the value differs, stop before rebooting and see [troubleshooting](#troubleshooting). After a verified change, perform a normal TV reboot and recheck playback. Removing the program alone leaves the setting in place.
 
-If the tool reports a timeout, invalid response, or readback mismatch, the resulting state may be uncertain. Inspect status before taking further action. Do not restart system services to recover.
+Restore keeps the backup. If it contains `true`, QMS stays enabled. Restoring `false` leaves an explicit false override in the database. For a missing backup or a verified earlier disabled baseline, follow the [rollback guide](docs/ROLLBACK.md).
 
-Concurrent mutations are blocked by `/var/lib/webosbrew/lg-c2-qms/operation.lock`. An interrupted process can leave that directory behind. Confirm no `qmsctl.js` process is running before removing the empty lock directory with `rmdir`. Never delete `original.json` to bypass a restore failure.
+## Troubleshooting
 
-Removing the copied program does not undo the override. Restore first if you intend to remove enablement.
+| Symptom | What to check |
+| --- | --- |
+| Cannot find module `./lib/control` | Verify the directory layout above and copy the full `lib` folder again. |
+| Root access, runtime or O22 profile check fails | Stop. Confirm the shell, runtime, model and platform before continuing. |
+| QMS missing on Apple TV | Confirm source support, normal TV reboot and frame rate matching. Try a direct HDMI connection to isolate any intervening receiver or switch. |
+| Brief blackout or unexpected refresh rate | Compare content with matching resolution, dynamic range and chroma. Apple TV can double 25 and 30 fps to 50 and 60 Hz. |
+| Timeout, rejected write or readback mismatch | State may be uncertain. Run status and inspect the result before retrying or rebooting. |
+| Operation locked after interruption | First confirm no `qmsctl.js` process is running. Only then use `rmdir /var/lib/webosbrew/lg-c2-qms/operation.lock` to remove the empty lock directory. Preserve `original.json`. |
 
-If QMS was enabled before this CLI was installed and your documented baseline was disabled, see [rollback for existing installations](docs/ROLLBACK.md).
+When reporting an issue, include the model, firmware, HDMI path and requested and observed rates. [Remove private identifiers](docs/PRIVACY.md) and leave out raw household logs.
 
 ## Development
 
-No third-party runtime dependencies. The packaged status command ran on the tested TV's Node.js 16.20.2 runtime. Device-side enable and rollback verification remains open. Host tests use Node.js 22 or newer:
+Run the host checks with Node.js 22 or newer.
 
 ```sh
 node --test tests/*.test.js
@@ -64,6 +102,4 @@ node scripts/privacy-check.js
 node --check qmsctl.js
 ```
 
-Host tests verify configuration validation, backup preservation, idempotence, failed writes, and restore behavior using a fake configuration service. They do not prove firmware compatibility, physical display behavior, or overnight reliability.
-
-Please submit model/firmware and reproducible observations rather than raw household logs. See [privacy guidance](docs/PRIVACY.md).
+Tests use a fake configuration service to exercise validation, backup preservation, repeated operations, failed writes and restore behavior. Physical observations are recorded separately in [compatibility evidence](docs/COMPATIBILITY.md).
