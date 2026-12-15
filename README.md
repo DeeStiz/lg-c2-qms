@@ -100,6 +100,8 @@ When reporting an issue, include the model, firmware, HDMI path and requested an
 
 ## Development
 
+See [Contributing](CONTRIBUTING.md) to report results from a new HDMI source or submit a change.
+
 Run the host checks with Node.js 22 or newer.
 
 ```sh
